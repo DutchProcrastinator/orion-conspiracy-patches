@@ -1,0 +1,24 @@
+# Never commit game files: this repo contains patch logic only.
+*.EXE
+*.exe
+*.COM
+*.OVL
+*.DAT
+*.dat
+*.ADV
+*.adv
+*.SMK
+*.smk
+*.BAT
+*.INI
+*.0[0-9][0-9]
+*.7z
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Scratch
+scratch/
+*.bin

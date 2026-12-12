@@ -26,9 +26,9 @@ Options (combine freely, at least one is required):
                   waits 25 ticks per frame (100 ms = 10 fps). 625 gives a 25 fps
                   cap. Range 250..1000. Walking and animation speed scale with it.
 
-  --skip-walk     EXPERIMENTAL. Make the FIRST click on an exit take the shortcut
-                  the game normally reserves for the second click ("double-click
-                  to leave"), so a single click is enough.
+  --skip-walk     EXPERIMENTAL, may not work. Never start the pathfinder walk when an
+                  exit-type hotspot is clicked; go straight to the arrival handling.
+                  This is not a double-click feature (the game has none).
 
   --skip-movies   EXPERIMENTAL. Never launch the Smacker movie player. Every
                   movie (intro and mid-game) goes through one routine, which
@@ -88,7 +88,7 @@ def apply_patches(data, fps=None, skip_walk=False, skip_movies=False):
         log.append(f"tick rate {fps} Hz -> {fps / 25:.0f} fps cap")
     if skip_walk:
         d[HDR + 0x4DBE] = 0xEB      # jnz 0x4DDF -> jmp short 0x4DDF
-        log.append("first click on an exit takes the second-click shortcut (experimental)")
+        log.append("clicking an exit skips the walk to it (experimental, may not work)")
     if skip_movies:
         d[HDR + 0xCF29] = 0xEB      # jc 0xCF31 -> jmp short 0xCF31
         log.append("movie player is never launched (experimental)")
@@ -102,7 +102,7 @@ def main(argv=None):
     ap.add_argument("exe", help="path to the ORIGINAL ENGLISH.EXE (never modified)")
     ap.add_argument("--fps", type=int, metavar="HZ",
                     help=f"engine tick rate, {FPS_MIN}..{FPS_MAX} (stock 250 = 10 fps cap; 625 = 25 fps)")
-    ap.add_argument("--skip-walk", action="store_true", help="experimental: single click on an exit leaves the screen")
+    ap.add_argument("--skip-walk", action="store_true", help="experimental, may not work: clicking an exit skips the walk to it")
     ap.add_argument("--skip-movies", action="store_true", help="experimental: never launch the movie player")
     ap.add_argument("-o", "--output", help="output path (default: ENGLISH_patched.EXE next to the input)")
     ap.add_argument("--force", action="store_true", help="overwrite the output file if it exists")

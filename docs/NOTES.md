@@ -67,8 +67,8 @@ icon/action menu loop *(hypothesis)*.
 For kind `0xCB`, `0x4DA8` runs:
 
 ```
-4DB9  cmp word [0x7522],0        ; is a walk target already pending?
-4DBE  jnz 0x4DDF                 ; yes -> skip walking
+4DB9  cmp word [0x7522],0        ; hotspot lookup result non-zero? (see below)
+4DBE  jnz 0x4DDF                 ; non-zero -> skip walking
 ...   (pathfinder setup via 0x93E9 / 0x9140, then)
 4DD5  mov bx,[0x7522]
 4DD9  mov bp,0x4DED              ; completion callback
@@ -77,11 +77,17 @@ For kind `0xCB`, `0x4DA8` runs:
 4DE4  mov bx,[0x7522] / jmp short 0x4DED
 ```
 
-So the first click starts a pathfinder walk and stores the target; a second click on the same
-target finds `[0x7522]` set and jumps straight to the arrival handler at `0x4DED`. That matches the
-in-game "double-click to leave a screen". `--skip-walk` turns `jnz` into `jmp` at image `0x4DBE`
-(`75 1F` → `EB 1F`), so the shortcut is always taken *(hypothesis; the walk-less path with
-`[0x7522] = 0` has not been observed in a running game)*.
+`[0x7522]` is recomputed every frame in the main loop (`0x095F`–`0x09A2`): cleared, then set from a
+lookup call (`call 0xE38D` with `si = [cs:0xF2]`) that appears to return the hotspot under the cursor,
+`0xFFFF` meaning none *(hypothesis)*. It is **not** a stored walk target. An earlier reading of `0x4DB9`
+as "a second click skips the walk" (i.e. a built-in double-click) was wrong, and the game has no
+double-click feature. The branch at `0x4DB9` skips the pathfinder walk when the lookup returned
+non-zero; which clicks produce zero or non-zero here has not been established.
+
+`--skip-walk` turns `jnz` into `jmp` at image `0x4DBE` (`75 1F` → `EB 1F`), so the walk-less branch is
+always taken. The effect is unverified: the walk-less path with `[0x7522] = 0` has not been observed in a
+running game and may misbehave. A real double-click would need click timing (for example remembering the
+last exit and the tick count of the previous click) in a small code cave; it is not implemented.
 
 `0x4EB1` and `0x4EB2` are bare `ret` stubs, so the `cmp di,[0x752E]` checks near `0x44DB` and
 `0x4535` do not do anything on their own.

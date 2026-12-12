@@ -1,12 +1,12 @@
 # The Orion Conspiracy – patches
 
 Small, byte-verified patches for the English `ENGLISH.EXE` of *The Orion Conspiracy*
-(1995, Divide By Zero), a DOS point-and-click adventure that was abandoned by its
-publisher and still has a few rough edges:
+(1995, Divide By Zero), a DOS point-and-click adventure with a few rough edges that
+these patches try to smooth over:
 
 - the game is capped at **10 frames per second**,
-- there is no quick way to leave a screen (you have to **double-click** an exit),
-- every launch starts with long **intro movies**.
+- there is no shortcut for leaving a screen: you always wait for the character to **walk to the exit**,
+- every launch starts with **intro movies**.
 
 This repository contains a patcher script and the reverse-engineering notes behind it.
 **It contains no game code or data.** You patch your own copy of the game; the script only
@@ -21,8 +21,8 @@ knows a few offsets and replacement bytes.
 | Option | Effect | Status |
 | --- | --- | --- |
 | `--fps HZ` | Raises the engine's tick rate. The stock game ticks at 250 Hz and waits 25 ticks per frame (100 ms, i.e. 10 fps). `--fps 625` gives a 25 fps cap. Allowed range 250–1000. | Patch points verified byte-for-byte. See the caveats below. |
-| `--skip-walk` | Makes the *first* click on an exit take the shortcut the game normally reserves for the *second* click, so one click is enough. | Experimental. Based on a reading of the click code; needs in-game confirmation. |
-| `--skip-movies` | Never launches the Smacker movie player. Every movie, intro and mid-game, goes through one routine, which now returns as if the movie file were missing. | Experimental. In-engine (non-movie) cutscenes are not affected. |
+| `--skip-walk` | Attempt at a quick exit: never starts the pathfinder walk when you click an exit-type hotspot, going straight to the arrival handling. This is *not* a double-click feature (the game has none); it would make every click on such a hotspot instant. | Experimental and **may not work**: the click code was only read, never run. |
+| `--skip-movies` | Skips the intro: never launches the Smacker movie player. Every movie, intro and mid-game, goes through one routine, which now returns as if the movie file were missing. If the intro consists only of movies, the game should start straight in the opening room. | Experimental; not yet confirmed in-game. In-engine (non-movie) cutscenes, if any, are not affected. |
 
 Options can be combined. Each one changes between one and three bytes.
 
@@ -64,22 +64,25 @@ smoother. Try that first, then the patch.
   animations speed up by the same factor as the frame rate. A few short frame-counted timers
   (input debounce and auto-repeat) also shrink in real time. Try different values (for example
   500, 625 or 750) and keep the one that feels right.
-- **`--skip-walk`**: skips the pathfinder walk for the hotspot type used by exits, and
-  possibly for other hotspots of that type. The player character may jump instead of walk.
+- **`--skip-walk`**: forces the click code down the branch that skips the pathfinder walk for the
+  hotspot type used by exits, and possibly for other hotspots of that type. The character may jump
+  instead of walk, or the exit may not trigger at all.
 - **`--skip-movies`**: also skips mid-game movies, not just the intro.
 
 ## What is *not* done (yet)
 
-- Skipping the in-engine cutscenes and booting straight into the first room.
-  The game's scripts are not in the files examined so far; see
-  [docs/NOTES.md](docs/NOTES.md#open-questions). One idea is to auto-load a save at boot.
-- A real fast-travel map. The engine has no room table that has been found yet.
+- A real **double-click to leave**: single click walks as usual, a double-click leaves at once.
+  The game has no double-click handling, so this needs new click-timing code. `--skip-walk` is only a
+  crude stand-in that tries to make every click on an exit instant.
+- Skipping in-engine (non-movie) cutscenes, should any play before the opening room. That needs the
+  game's scripts, which have not been found; see [docs/NOTES.md](docs/NOTES.md#open-questions).
+- A fast-travel map. No room table has been found yet.
 
 ## How it works
 
 Short version: the engine registers a tick callback at 250 Hz and every frame loop waits for
-`[0x75F4]` ticks (default 25). The patcher changes the 250. The "double-click to leave" is a
-shortcut taken when a walk target is already pending; `--skip-walk` makes it unconditional.
+`[0x75F4]` ticks (default 25). The patcher changes the 250. Clicking an exit normally starts a
+pathfinder walk; the click code has a branch that skips the walk, and `--skip-walk` forces it.
 All movies go through one routine that runs `SMACKPLY.EXE`; `--skip-movies` makes it bail out
 early. Details, addresses and open questions are in [docs/NOTES.md](docs/NOTES.md).
 
